@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "1.0",
+  "metrics": [
+    {
+      "id": "events_llm_error",
+      "displayName": "LLM error count",
+      "description": "The total number of errors resulting from LLM calls.",
+      "lifecycle": "Active",
+      "categories": [
+        "Errors"
+      ],
+      "desiredDirection": "Decrease",
+      "definition": {
+        "type": "EventCount",
+        "event": {
+          "eventName": "ErrorLLM"
+        }
+      }
+    },
+    {
+      "id": "events_llm_error_400",
+      "displayName": "LLM 400 error count",
+      "description": "The number of LLM requests that resulted in a 400 error.",
+      "lifecycle": "Active",
+      "categories": [
+        "Errors"
+      ],
+      "desiredDirection": "Decrease",
+      "definition": {
+        "type": "EventCount",
+        "event": {
+          "eventName": "ErrorLLM",
+          "filter": "StatusCode == 400"
+        }
+      }
+    },
+    {
+      "id": "users_llm_error_400",
+      "displayName": "Users with LLM 400 error",
+      "description": "The number of users with at least one LLM request that resulted in a 400 error.",
+      "lifecycle": "Active",
+      "categories": [
+        "Errors"
+      ],
+      "desiredDirection": "Decrease",
+      "definition": {
+        "type": "UserCount",
+        "event": {
+          "eventName": "ErrorLLM",
+          "filter": "StatusCode == 400"
+        }
+      }
+    },
+    {
+      "id": "events_llm_error_content_filter",
+      "lifecycle": "Active",
+      "displayName": "LLM error count -- content filter",
+      "description": "The total number of errors with code indicating content filtering blocked LLM response.",
+      "categories": [
+        "Errors"
+      ],
+      "desiredDirection": "Decrease",
+      "definition": {
+        "type": "EventCount",
+        "event": {
+          "eventName": "ErrorLLM",
+          "filter": "Code == 'content_filter'"
+        }
+      }
+    }
+  ]
+}

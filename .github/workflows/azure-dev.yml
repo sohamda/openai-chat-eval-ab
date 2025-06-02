@@ -1,0 +1,94 @@
+name: Deploy
+on:
+  workflow_dispatch:
+  push:
+    # Run when commits are pushed to mainline branch (main or master)
+    # Set this to the mainline branch you are using
+    branches:
+      - main
+
+# GitHub Actions workflow to deploy to Azure using azd
+# To configure required secrets for connecting to Azure, simply run `azd pipeline config`
+
+# Set up permissions for deploying with secretless Azure federated credentials
+# https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure?tabs=azure-portal%2Clinux#set-up-azure-login-with-openid-connect-authentication
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    if: ${{ vars.AZURE_CLIENT_ID != '' }}
+    env:
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_ENV_NAME: ${{ vars.AZURE_ENV_NAME }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install azd
+        uses: azure/setup-azd@v2
+      - name: Log in with Azure (Federated Credentials)
+        run: |
+          azd auth login `
+            --client-id "$Env:AZURE_CLIENT_ID" `
+            --federated-credential-provider "github" `
+            --tenant-id "$Env:AZURE_TENANT_ID"
+        shell: pwsh
+
+      - name: Provision Infrastructure
+        run: azd provision --no-prompt
+        env:
+          AZD_INITIAL_ENVIRONMENT_CONFIG: ${{ secrets.AZD_INITIAL_ENVIRONMENT_CONFIG }}          
+          CREATE_ROLE_FOR_USER: false
+          CREATE_EXPERIMENT_WORKSPACE: ${{ vars.CREATE_EXPERIMENT_WORKSPACE }}
+          CREATE_LOG_ANALYTICS_RESOURCE: ${{ vars.CREATE_LOG_ANALYTICS_RESOURCE }}
+          APPLICATIONINSIGHTS_CONNECTION_STRING: ${{ vars.APPLICATIONINSIGHTS_CONNECTION_STRING }}
+          LOG_ANALYTICS_WORKSPACE_RESOURCE_GROUP: ${{ vars.LOG_ANALYTICS_WORKSPACE_RESOURCE_GROUP }}
+          LOG_ANALYTICS_WORKSPACE_LOCATION: ${{ vars.LOG_ANALYTICS_WORKSPACE_LOCATION }}
+          LOG_ANALYTICS_WORKSPACE_NAME: ${{ vars.LOG_ANALYTICS_WORKSPACE_NAME }}
+
+      - name: Deploy Application
+        run: azd deploy --no-prompt
+
+  deploy-experiments:
+    name: Deploy Experiments
+    runs-on: ubuntu-latest
+    needs: deploy
+    concurrency:
+      group: prod_environment
+      cancel-in-progress: true
+    env:
+      APP_CONFIGURATION_FILE: src/quartapp/data/feature-flags.json
+      EXPERIMENT_METRICS_FILE: .config/metrics-*.json
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure login using Federated Credentials
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          enable-AzPSSession: true
+
+      - name: Deploy App Config feature flags
+        uses: azure/app-configuration-deploy-feature-flags@v1-beta
+        with:
+          path: ${{ env.APP_CONFIGURATION_FILE }}
+          app-configuration-endpoint: ${{ vars.APP_CONFIGURATION_ENDPOINT }}
+          strict: false
+
+      - name: Deploy Online Experimentation metrics
+        uses: azure/online-experimentation-deploy-metrics@v2-beta
+        with:
+          path: ${{ env.EXPERIMENT_METRICS_FILE }}
+          online-experimentation-workspace-endpoint: ${{ vars.ONLINE_EXPERIMENT_WORKSPACE_ENDPOINT }}
+          operation: deploy
+          add-commit-hash-to-metric-description: true
+     

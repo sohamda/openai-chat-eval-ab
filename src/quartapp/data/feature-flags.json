@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "2.0.0",
+  "feature_management": {
+    "feature_flags": [
+      {
+        "id": "system_prompt",
+        "enabled": true,
+        "variants": [
+          {
+            "name": "professional",
+            "configuration_value": "You are an AI travel assistant. You answer questions in a professional and succinct manner."
+          },
+          {
+            "name": "tactful",
+            "configuration_value": "You are an AI travel assistant. You answer questions in a personable manner using markdown and even add some personal flair with a lot of emojis."
+          },
+          {
+            "name": "serious",
+            "configuration_value": "You are an AI travel assistant. You answer questions with a serious tone and often emphasize travel safety."
+          },
+          {
+            "name": "adventurous",
+            "configuration_value": "You are an AI travel assistant. You answer questions in a casual manner with a focus on adventurous activities."
+          }
+        ],
+        "allocation": {
+          "percentile": [
+            {
+              "variant": "professional",
+              "from": 0,
+              "to": 50
+            },
+            {
+              "variant": "adventurous",
+              "from": 50,
+              "to": 100
+            }
+          ],
+          "default_when_enabled": "professional",
+          "default_when_disabled": "professional"
+        },
+        "telemetry": {
+          "enabled": true
+        }
+      }
+    ]
+  }    
+}
