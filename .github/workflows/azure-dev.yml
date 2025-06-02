@@ -85,7 +85,7 @@ jobs:
           strict: false
 
       - name: Deploy Online Experimentation metrics
-        uses: azure/online-experimentation-deploy-metrics@v2-beta
+        uses: azure/online-experimentation-deploy-metrics@v2
         with:
           path: ${{ env.EXPERIMENT_METRICS_FILE }}
           online-experimentation-workspace-endpoint: ${{ vars.ONLINE_EXPERIMENT_WORKSPACE_ENDPOINT }}
