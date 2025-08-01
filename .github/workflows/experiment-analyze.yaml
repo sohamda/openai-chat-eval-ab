@@ -134,7 +134,7 @@ jobs:
           echo "This branch contains the latest analysis results of feature flag experiments." >> README.md
 
       # recommendation: read the limitations of this 3rd party GitHub Action
-      - uses: stefanzweifel/git-auto-commit-action@v5
+      - uses: stefanzweifel/git-auto-commit-action@v6
         with:
           branch: ${{ env.ANALYSIS_BRANCH }}
           create_branch: true
