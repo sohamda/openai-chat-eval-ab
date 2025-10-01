@@ -29,7 +29,7 @@ jobs:
       AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Install azd
         uses: azure/setup-azd@v2
       - name: Log in with Azure (Federated Credentials)
@@ -67,7 +67,7 @@ jobs:
       EXPERIMENT_METRICS_FILE: .config/metrics-*.json
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Azure login using Federated Credentials
         uses: azure/login@v2
@@ -85,7 +85,7 @@ jobs:
           strict: false
 
       - name: Deploy Online Experimentation metrics
-        uses: azure/online-experimentation-deploy-metrics@v2-beta
+        uses: azure/online-experimentation-deploy-metrics@v2
         with:
           path: ${{ env.EXPERIMENT_METRICS_FILE }}
           online-experimentation-workspace-endpoint: ${{ vars.ONLINE_EXPERIMENT_WORKSPACE_ENDPOINT }}
